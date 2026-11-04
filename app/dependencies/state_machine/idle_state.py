@@ -1,3 +1,4 @@
+import logging
 from .base_functions.state import State
 from .capture_state import CaptureState
 from dependencies.mqtt.topic import check_for_messages
@@ -69,6 +70,6 @@ class IdleState(State):
         '''a simple process that checks the state of the client and 
         reconnects if the beoker disconnects due to being idle'''
         if self.my_state_machine.mqtt_client.is_connected: return True
-        print("Info : mqtt client disconnected, reconnecting")
+        logging.getLogger(__name__).warning("Mqtt client disconnected, reconnecting")
         self.my_state_machine.mqtt_client.connect()
         return False

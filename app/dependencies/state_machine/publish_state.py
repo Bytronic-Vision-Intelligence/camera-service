@@ -1,3 +1,4 @@
+import logging
 from .base_functions.state import State
 from .archive_state import ArchiveState
 from ..image_functions import (
@@ -70,7 +71,7 @@ class PublishState(State):
             if metadata:   # sth in metadata e.g. Gocator geometry + scan start, thermal Planck constants
                 packet["metadata"] = metadata
             packet_size = getsizeof(packet.get("image"))/(1024 * 1024)
-            print(f"Info : packet is {packet_size} MB")
+            logging.getLogger(__name__).debug("Packet is %.2f MB", packet_size)
 
             topic = build_image_topic(
                 self.my_state_machine.service_output.topic,
