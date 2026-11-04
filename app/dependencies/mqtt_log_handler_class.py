@@ -35,6 +35,10 @@ SKIPPED_LOGGERS = ("mqtt_client", "paho")
 #: Topic segment after <project>/<service>/<service_id>.
 LOGS_TOPIC_SUFFIX = "logs"
 
+#: Pass as `extra=LOCAL_ONLY` to keep one record off MQTT; it still goes to stdout and
+#: the log file at its real level, e.g. logger.info("Packet is %.2f MB", size, extra=LOCAL_ONLY)
+LOCAL_ONLY = {"mqtt_publish": False}
+
 Publish = Callable[[str, dict[str, Any]], None]
 
 
@@ -75,7 +79,7 @@ class MqttLogHandlerClass(logging.Handler):
         # "mqtt" is the common layout; "broker_details" is the older one some services still read
         mqtt = config.get("mqtt") or config.get("broker_details") or {}
         project = config.get("project", "project")
-        service_id = service_id or config.get("service_id", f"{service}_1")
+        service_id = service_id or config.get("service_id") or f"{service}_1"
         client = MQTTClient(MQTTConfig(host=mqtt["mqtt_ip"], port=int(mqtt["mqtt_port"])))
         try:
             client.connect()
@@ -126,6 +130,8 @@ class MqttLogHandlerClass(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         """Publish the record; never block the caller or raise (R5.4, R3.8)."""
         if record.name.startswith(SKIPPED_LOGGERS) or getattr(self._publishing, "active", False):
+            return
+        if getattr(record, "mqtt_publish", True) is False:   # logged with extra=LOCAL_ONLY
             return
         self._publishing.active = True
         try:

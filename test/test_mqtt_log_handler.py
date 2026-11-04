@@ -4,7 +4,7 @@ import logging
 
 import pytest
 
-from dependencies.mqtt_log_handler_class import MqttLogHandlerClass
+from dependencies.mqtt_log_handler_class import LOCAL_ONLY, MqttLogHandlerClass
 
 TOPIC = "churchill/database/database_1/logs"
 
@@ -142,3 +142,32 @@ def test_attach_adds_the_handler_to_the_root_logger(monkeypatch):
         assert attached is handler and handler in root.handlers
     finally:
         root.removeHandler(handler)
+
+
+def test_a_local_only_record_is_not_published_but_keeps_its_level(service_logger, published, caplog):
+    caplog.set_level(logging.DEBUG)
+
+    service_logger.error("Disk nearly full", extra=LOCAL_ONLY)
+
+    assert published == []
+    assert [r.levelname for r in caplog.records] == ["ERROR"]
+
+
+def test_a_missing_service_id_falls_back_to_the_first_instance(monkeypatch):
+    class FakeClient:
+        def __init__(self, config):
+            pass
+
+        def connect(self):
+            return None
+
+        def disconnect(self):
+            return None
+
+    monkeypatch.setattr("dependencies.mqtt_log_handler_class.MQTTClient", FakeClient)
+    config = {"project": "churchill", "service_id": None, "mqtt": {"mqtt_ip": "localhost", "mqtt_port": 1883},
+              "logging": {"mqtt_level": "WARNING"}}
+
+    handler = MqttLogHandlerClass.from_config(config, "ui")
+
+    assert handler.topic == "churchill/ui/ui_1/logs"

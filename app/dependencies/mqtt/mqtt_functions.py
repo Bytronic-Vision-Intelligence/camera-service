@@ -2,7 +2,7 @@ from mqtt_client import MQTTClient, MQTTConfig
 import threading
 from queue import Queue
 from json import loads
-from logging import info
+from logging import debug, info
 from base64 import b64decode
 from numpy import ndarray, uint16, frombuffer, uint8
 from cv2 import imencode, imdecode, IMREAD_UNCHANGED
@@ -43,7 +43,7 @@ def subscribe_listener(ip: str, port: int, trigger_topic: str, result_queue: Que
 
     def _on_message(topic: str, payload: str) -> None:
         """Hand a received payload to the main thread."""
-        info("Request received:", topic)
+        debug("Request received on %s", topic)   # every message, on the network thread (R4.7)
         result_queue.put(payload)
 
     client.subscribe(trigger_topic, _on_message)
