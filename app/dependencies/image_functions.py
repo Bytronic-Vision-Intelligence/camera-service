@@ -334,6 +334,7 @@ def parse_image_outputs(images_config) -> list[dict]:
                 "crop": spec.get("crop"),
                 "resize": spec.get("resize"),
                 "strips": _parse_strips(image_id, spec.get("strips", 1)),
+                "publish_bytes": _parse_publish_bytes(image_id, spec.get("publish_bytes", False)),
                 "topic_end": spec.get("topic_end"),
                 "archive": bool(spec.get("archive", False)),
                 "gamma": spec.get("gamma"),
@@ -351,6 +352,15 @@ def _parse_strips(image_id, strips) -> int:
     return strips
 
 
+def _parse_publish_bytes(image_id, publish_bytes) -> bool:
+    """``publish_bytes``: trial - send the image as raw bytes on ``<topic>/bytes``; the JSON ``image`` becomes true/false."""
+    if publish_bytes is None:
+        return False
+    if not isinstance(publish_bytes, bool):
+        raise ValueError(f"publish_bytes for {image_id!r} must be true or false, got {publish_bytes!r}")
+    return publish_bytes
+
+
 def resolve_image_outputs(config: dict) -> list[dict]:
     """Return configured image outputs, or a single passthrough default."""
     if "images" in config:
@@ -364,6 +374,7 @@ def resolve_image_outputs(config: dict) -> list[dict]:
             "crop": None,
             "resize": None,
             "strips": 1,
+            "publish_bytes": False,
             "topic_end": None,
             "archive": True,
             "gamma": None,

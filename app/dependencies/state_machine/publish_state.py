@@ -8,7 +8,9 @@ from ..image_functions import (
     image_encoding,
     prepare_image_for_jpeg,
 )
-from ..image_strips import encode_strips
+from ..image_strips import encode_strips, encode_strips_bytes
+from ..mqtt.binary_image_packet_class import BinaryImagePacketClass
+from ..mqtt.binary_publish_functions import BYTES_TOPIC_END, publish_image_bytes
 from ..CameraLibrary.cameras import Camera
 from numpy import uint16, uint8, float32
 from sys import getsizeof
@@ -53,15 +55,28 @@ class PublishState(State):
                 # scale to 8 bits over the whole frame, not strip by strip
                 variant = prepare_image_for_jpeg(variant)
             mark(self.my_state_machine, "format")
-            image_text = encode_strips(
-                variant,
-                output.get("strips", 1),
-                lambda piece: encode_image_to_bytes(piece, encoding_type),
+            topic = build_image_topic(
+                self.my_state_machine.service_output.topic,
+                output.get("topic_end"),
             )
+            encode = lambda piece: encode_image_to_bytes(piece, encoding_type)
+            if output.get("publish_bytes"):
+                # bytes first, so the JSON packet's image: true means they are already on the broker
+                image_value = publish_image_bytes(
+                    self.my_state_machine.mqtt_client,
+                    build_image_topic(topic, BYTES_TOPIC_END),
+                    BinaryImagePacketClass(
+                        message_id=self.my_state_machine.message_id,
+                        image_id=output["id"],
+                        strips=tuple(encode_strips_bytes(variant, output.get("strips", 1), encode)),
+                    ),
+                )
+            else:
+                image_value = encode_strips(variant, output.get("strips", 1), encode)
             mark(self.my_state_machine, "encode")
 
             packet = {
-                "image": image_text,
+                "image": image_value,
                 "date_time": str(self.image.get("capture_time")),
                 "image_id": output["id"],
                 "encoding": image_encoding(variant),
@@ -73,10 +88,6 @@ class PublishState(State):
             packet_size = getsizeof(packet.get("image"))/(1024 * 1024)
             logging.getLogger(__name__).debug("Packet is %.2f MB", packet_size)
 
-            topic = build_image_topic(
-                self.my_state_machine.service_output.topic,
-                output.get("topic_end"),
-            )
             self.my_state_machine.mqtt_client.publish(topic, packet)
             mark(self.my_state_machine, "publish")
         report(self.my_state_machine, "published")

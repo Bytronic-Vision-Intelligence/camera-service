@@ -77,6 +77,10 @@ service:
         # strips: 1               # >1 encodes N horizontal strips in parallel, sent as one text with each
         #                         # strip's base64 joined by "|". Every reader of this topic must understand
         #                         # strips first: a reader that does not decodes only the top strip.
+        # publish_bytes: false    # trial: true sends the image as raw bytes on <topic>/bytes (binary packet with
+        #                         # the message_id; see app/dependencies/mqtt/binary_image_packet_class.py), and
+        #                         # the JSON packet's "image" becomes true/false (were the bytes published).
+        #                         # Every reader of this topic must understand it first.
         # gamma: 0.55               # optional, 8-bit only, before image_format: out = 255 * (in/255) ** gamma.
 
   camera_settings: {}

@@ -57,10 +57,15 @@ def run_in_row_blocks(rows: int, work: Callable[[int, int], None], blocks: int =
     list(_pool().map(lambda i: work(cuts[i], cuts[i + 1]), range(blocks)))
 
 
+def encode_strips_bytes(image: np.ndarray, strips: int, encode: Callable[[np.ndarray], bytes]) -> list[bytes]:
+    """Encode ``image`` as ``strips`` horizontal strips in parallel; returns each strip's bytes, top to bottom."""
+    if strips is None or int(strips) <= 1:
+        return [encode(image)]
+    pieces = [image[top:bottom] for top, bottom in strip_bounds(image.shape[0], strips)]
+    return list(_pool().map(encode, pieces))
+
+
 def encode_strips(image: np.ndarray, strips: int, encode: Callable[[np.ndarray], bytes]) -> str:
     """Encode ``image`` as ``strips`` horizontal strips in parallel; returns the wire text."""
-    if strips is None or int(strips) <= 1:
-        return b64encode(encode(image)).decode("ascii")
-    pieces = [image[top:bottom] for top, bottom in strip_bounds(image.shape[0], strips)]
-    encoded = _pool().map(lambda piece: b64encode(encode(piece)).decode("ascii"), pieces)
-    return STRIP_SEPARATOR.join(encoded)
+    encoded = encode_strips_bytes(image, strips, encode)
+    return STRIP_SEPARATOR.join(b64encode(piece).decode("ascii") for piece in encoded)
