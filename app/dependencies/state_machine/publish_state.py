@@ -83,6 +83,8 @@ class PublishState(State):
                 "camera_details": camera_details,
                 "message_id": self.my_state_machine.message_id,
             }
+            if output.get("publish_bytes"):
+                packet["bytes_keys"] = ["image"]   # which fields came as bytes on <topic>/bytes
             if metadata:   # sth in metadata e.g. Gocator geometry + scan start, thermal Planck constants
                 packet["metadata"] = metadata
             packet_size = getsizeof(packet.get("image"))/(1024 * 1024)

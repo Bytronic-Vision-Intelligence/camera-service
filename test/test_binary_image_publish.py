@@ -132,6 +132,7 @@ def test_with_publish_bytes_the_bytes_go_first_then_the_packet_with_image_true()
     assert topics == ["site/camera/colour_1/image/bytes", "site/camera/colour_1/image"]
     assert packet["image"] is True
     assert packet["message_id"] == "uid-1"
+    assert packet["bytes_keys"] == ["image"]
 
 
 def test_bytes_packet_carries_the_message_id_and_decodes_to_the_published_image():
